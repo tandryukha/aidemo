@@ -8,7 +8,7 @@ import { clampSpans, sourceSpanAt, DEFAULT_PLAN_OPTIONS, minCaptionedSceneMs, du
 import { checkStoreImage, checkStoreVideo, readImageHeader } from "../src/store/validate.ts";
 import { STORE_VIDEO_PRESETS, STORE_SCREENSHOT_PRESETS, PLAY_FEATURE_GRAPHIC, posterTimeCode } from "../src/store/presets.ts";
 import { parseMaestroCommands } from "../src/native/maestro.ts";
-import { toClipMarks } from "../src/native/record.ts";
+import { quietClipReason, toClipMarks } from "../src/native/record.ts";
 import { adbInputText, IosSimulator, parseAdbDevices, parseSimctlDevices, parseWmSize, pickSimulator } from "../src/native/device.ts";
 import { markup, shotLayout, videoLayout, videoOverlayHtml } from "../src/store/render-html.ts";
 import { clipRect, defaultTrim, repairStills, sceneFilter, unionRect, videoScenes } from "../src/store/video.ts";
@@ -431,4 +431,13 @@ test("fromScene picks a frame by recorded step (survives a re-record) or by raw 
   assert.ok(shot({ scene: "barcode", label: "card", afterMs: 300 }));
   assert.ok(!shot({ scene: "barcode" }), "needs a time or a step");
   assert.ok(!shot({ scene: "barcode", atMs: 1, label: "card" }), "not both");
+});
+
+test("native-record flags clips where nothing happens (#99)", () => {
+  const marks = [{ command: "tapOn", startMs: 2000, endMs: 2500 }, { command: "assertVisible", startMs: 2500, endMs: 6000 }];
+  // Moving for a second inside the flow; stills outside it don't count.
+  assert.equal(quietClipReason(7000, marks, [{ startMs: 0, endMs: 2000 }, { startMs: 3000, endMs: 7000 }]), null);
+  assert.match(quietClipReason(7000, marks, [{ startMs: 0, endMs: 7000 }]), /almost nothing moves/);
+  assert.match(quietClipReason(7000, [{ command: "tapOn", startMs: 2000, endMs: 2070 }], []), /last only 0\.07 s/);
+  assert.equal(quietClipReason(4000, [], []), null);
 });

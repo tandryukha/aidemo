@@ -1677,6 +1677,9 @@ replays it. Polish is edit-time: changing a caption, ramp, hold or preset is a
   `ramps`/`holds` take `label` (exact), `command` (a Maestro command type,
   every match) or explicit clip ms `fromMs`/`toMs`. A label that matches nothing
   fails the edit and lists the labels that were recorded.
+- **Quiet clips are flagged.** `native-record` warns when a scene's steps last
+  under 1 s or almost nothing moves while they run (a still, a bare tab
+  switch), so you catch it before the edit. `inVideo: false` scenes are exempt.
 - The clip is trimmed to the flow's own commands (Maestro's JVM/driver
   start-up and exit are cut) unless you set `trim: {startMs, endMs}`.
 
@@ -1785,3 +1788,6 @@ booted (`--boot` does). On a shared machine, run `native-record` /
 - Narrated native demos: the `voice → compose` pipeline still records browser
   takes only; native clips feed `store-video`, which is muted by design.
 - Physical devices: simulators/emulators only.
+- System surfaces Maestro can't drive reliably: the share sheet, real
+  notifications, the Lock Screen. Don't plan a scene around them; show the app
+  state before and after instead.

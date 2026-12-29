@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import type { Project } from "../project.js";
-import { probeDurationMs } from "../ffmpeg.js";
+import { probeDurationMs, probeFreezeSpans, type FreezeSpan } from "../ffmpeg.js";
 import { loadNativeTimeline, loadStoreProject, resolveIn, storePaths } from "../store/project.js";
 import type { NativeMark, NativeTimeline, StoreProject, StoreScene } from "../types.js";
 import { ensureDir, log, ok, sleep, step, writeJson } from "../util.js";
@@ -44,6 +44,27 @@ export async function sceneHash(project: Project, store: StoreProject, scene: St
     if (f) h.update(await fs.readFile(resolveIn(project, f)).catch(() => Buffer.from("missing:" + f)));
   }
   return h.digest("hex").slice(0, 16);
+}
+
+/** Below this much flow, or this much motion within it, a clip shows next to nothing. */
+const MIN_CLIP_SPAN_MS = 1000;
+const MIN_CLIP_MOTION_MS = 300;
+
+/**
+ * Why a fresh clip looks like nothing happens in it, or null when it is fine
+ * (issue #99). Judged over the flow's own commands: the recorder's lead and
+ * settle time around them is still by nature and trimmed by `store-video`.
+ */
+export function quietClipReason(durationMs: number, marks: NativeMark[], still: FreezeSpan[]): string | null {
+  const from = marks.length ? Math.min(...marks.map((m) => m.startMs)) : 0;
+  const to = Math.min(durationMs, marks.length ? Math.max(...marks.map((m) => m.endMs)) : durationMs);
+  const span = Math.max(0, to - from);
+  if (span < MIN_CLIP_SPAN_MS) return `its steps last only ${(span / 1000).toFixed(2)} s`;
+  const frozen = still.reduce((sum, f) => sum + Math.max(0, Math.min(f.endMs, to) - Math.max(f.startMs, from)), 0);
+  const moving = span - frozen;
+  return moving < MIN_CLIP_MOTION_MS
+    ? `almost nothing moves (${(moving / 1000).toFixed(2)} s of motion in ${(span / 1000).toFixed(1)} s)`
+    : null;
 }
 
 /** Shift epoch-ms command timings onto the clip clock. */
@@ -163,6 +184,11 @@ export async function nativeRecord(project: Project, opts: NativeRecordOptions =
       });
       await writeTimeline();
       ok(`${scene.id}: ${(durationMs / 1000).toFixed(1)} s, ${marks.length} marks`);
+      // A screenshot-only scene is allowed to stand still.
+      if (scene.inVideo !== false) {
+        const quiet = quietClipReason(durationMs, marks, await probeFreezeSpans(clipPath, 500));
+        if (quiet) log(`⚠ scene ${scene.id}: ${quiet} — check the clip before using it`);
+      }
       opts.onSceneComplete?.(scene.id, index, toRecord.length);
     }
   } finally {
