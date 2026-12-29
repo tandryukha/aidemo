@@ -165,7 +165,7 @@ run: your demo maintains itself.
 
 ```yaml
 # .github/workflows/demo.yml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - run: sudo apt-get update && sudo apt-get install -y ffmpeg   # ubuntu ships Chrome, not ffmpeg
 - uses: tandryukha/aidemo@stable
   with:
