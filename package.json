@@ -41,18 +41,18 @@
     "test:store": "tsx --test test/store-render.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
-    "commander": "^15.0.0",
-    "openai": "^7.47.0",
-    "playwright": "^1.64.1",
-    "re2js": "2.9.1",
+    "@modelcontextprotocol/server": "2.6.0",
+    "commander": "^15.1.0",
+    "openai": "^7.82.1",
+    "playwright": "^1.66.1",
+    "re2js": "2.13.1",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.4.0",
-    "@types/node": "^26.6.6",
-    "typescript": "^7.0.2"
+    "@modelcontextprotocol/client": "2.6.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "sharp": "^0.35.5"
