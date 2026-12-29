@@ -6,12 +6,12 @@
     "url": "https://github.com/tandryukha/aidemo",
     "source": "github"
   },
-  "version": "0.20.6",
+  "version": "0.20.7",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@tandryukha/aidemo",
-      "version": "0.20.6",
+      "version": "0.20.7",
       "transport": { "type": "stdio" },
       "runtimeHint": "npx",
       "packageArguments": [
