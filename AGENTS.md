@@ -19,6 +19,7 @@ real Chrome, injected cursor, timeline) → `captions` (Whisper word timing) →
 | Type check | `npm run typecheck` |
 | Unit tests (no Chrome/ffmpeg; also CI) | `npm test` — `npm run test:blank-open` needs Chrome + ffmpeg |
 | Lead-in vs real frames (needs Chrome + ffmpeg) | `npm run test:lead-in` |
+| Visible waits + assert (needs Chrome + ffmpeg) | `npm run test:wait-visible` |
 | Fixture server | `node examples/local-demo/serve.mjs` (port 8787) |
 | E2E smoke test | `node bin/aidemo.mjs render examples/local-demo --headless` |
 | Dry-run actions only | `node bin/aidemo.mjs probe examples/local-demo --headless` |

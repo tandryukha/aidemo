@@ -845,11 +845,9 @@ async function waitForTargetVisible(
     const preferVisible = state === "visible" && Date.now() >= flipAt;
     try {
       const loc = await resolveTargetLocator(page, storyboard, target, { preferVisible });
-      const remaining = deadline - Date.now();
-      await loc.waitFor({
-        state,
-        timeout: Math.max(400, Math.min(2500, remaining)),
-      });
+      const timeout = Math.max(400, Math.min(2500, deadline - Date.now()));
+      if (state === "visible") await untilVisible(loc, timeout);
+      else await loc.waitFor({ state, timeout });
       return;
     } catch (err) {
       lastErr = err;
@@ -874,6 +872,26 @@ async function waitForTargetVisible(
       );
     }
     await sleep(300);
+  }
+}
+
+/**
+ * Resolve as soon as `loc` is visible. Whichever answers first wins: Playwright's
+ * own waitFor, or a plain isVisible() poll — on some pages waitFor took seconds
+ * to report a heading isVisible() already called visible (#113).
+ */
+export async function untilVisible(loc: Locator, timeout: number): Promise<void> {
+  let done = false;
+  const poll = async (): Promise<void> => {
+    while (!done) {
+      if (await loc.isVisible().catch(() => false)) return;
+      await sleep(100);
+    }
+  };
+  try {
+    await Promise.race([loc.waitFor({ state: "visible", timeout }), poll()]);
+  } finally {
+    done = true;
   }
 }
 
@@ -1231,7 +1249,12 @@ async function runAction(
         if (urlRe && !urlRe.test(page.url())) {
           why = `url ${JSON.stringify(page.url())} does not match /${action.url}/`;
         } else if (textRe && action.target) {
-          const loc = await resolveTargetLocator(page, storyboard, action.target);
+          // Read the match the wait above settled on: the first one, unless it is
+          // hidden and a later one is on screen (#113).
+          let loc = await resolveTargetLocator(page, storyboard, action.target);
+          if (!(await loc.isVisible().catch(() => false))) {
+            loc = await resolveTargetLocator(page, storyboard, action.target, { preferVisible: true });
+          }
           const text =
             ((await loc.first().textContent({ timeout: 800 }).catch(() => null)) ?? "")
               .replace(/\s+/g, " ")
